@@ -2,7 +2,7 @@
 
 PizzaHub is a responsive local-pizza discovery and ordering client built with Next.js App Router, React, TypeScript, Better Auth, Motion, and a warm neighborhood-kitchen visual system. Customers can browse approved menus, request delivery, and track orders; vendors can manage menus and subscriptions; administrators can review users and listings.
 
-> **Backend status:** This repository contains the client only. Authentication, menu data, order actions, role checks, MongoDB, and Stripe Checkout require the Express API described below. The client does not grant authorization; every protected operation must be verified by the server.
+> **Backend:** The complete Express API is in the companion folder `E:\projects\pizzahub-server` (its setup steps are in that folder's README). The client never grants authorization; protected actions are verified by the API.
 
 ## Features
 
@@ -26,16 +26,18 @@ PizzaHub is a responsive local-pizza discovery and ordering client built with Ne
 ## Run locally
 
 1. Use Node.js 20.9 or newer.
-2. Copy `.env.example` to `.env` at the repository root and fill in the values. Keep `.env` private.
-3. Configure and run the Express API at `NEXT_PUBLIC_API_URL` (default: `http://localhost:5000`).
-4. Install and start the web app:
+2. Copy `.env.example` to `.env` at the repository root. Set the client values there; keep `.env` private.
+3. Configure and run the API in `E:\projects\pizzahub-server` using its README.
+4. Set `NEXT_PUBLIC_API_URL` and (for vendor image uploads) `NEXT_PUBLIC_IMGBB_API_KEY` in the root `.env`.
+5. The web app's `predev`, `prebuild`, and `prestart` scripts copy only those two public values to the ignored `apps/web/.env.local`. No server-only keys are copied.
+6. Install and start the web app:
 
    ```bash
    npm install
    npm run dev
    ```
 
-5. Open the URL printed by Next.js (normally `http://localhost:3000`).
+7. Open the URL printed by Next.js (normally `http://localhost:3000`).
 
 The Next.js config loads the root `.env` for this monorepo. Only `NEXT_PUBLIC_*` values are intentionally exposed to browser code. MongoDB, Better Auth, Google OAuth secrets, and Stripe secrets belong on the API server.
 
@@ -45,13 +47,16 @@ The Next.js config loads the root `.env` for this monorepo. Only `NEXT_PUBLIC_*`
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Client | Express API origin |
 | `NEXT_PUBLIC_IMGBB_API_KEY` | Client | ImgBB image upload for vendor menu items; keep this key scoped/rotatable |
+| `PORT` | Server | Express API port |
+| `FRONTEND_URL` | Server | Exact allowed client origin |
 | `BETTER_AUTH_SECRET` | Server | Better Auth signing/encryption secret |
 | `BETTER_AUTH_URL` | Server | Public API/auth origin |
 | `MONGODB_URL` | Server | MongoDB connection string |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Server | Google OAuth |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Server, optional | GitHub OAuth if enabled |
-| `STRIPE_SECRET_KEY` | Server | Stripe Checkout API |
-| `STRIPE_WEBHOOK_SECRET` | Server | Stripe webhook signature verification |
+| `MONGODB_DATABASE` | Server | MongoDB database name |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Server, optional | Google OAuth |
+| `STRIPE_SECRET_KEY` | Server, optional | Stripe Checkout API |
+| `STRIPE_WEBHOOK_SECRET` | Server, optional | Stripe webhook signature verification |
+| `STRIPE_PREMIUM_PRICE_ID` | Server, optional | Active USD $29/month Premium price |
 
 `NEXT_PUBLIC_IMGBB_API_KEY` is a browser key by definition; do not put any other secret behind a `NEXT_PUBLIC_` name. The current workspace `.env` is ignored by Git. The supplied workspace currently has no ImgBB key value and no Stripe keys, so those features need credentials before they can run.
 
@@ -61,18 +66,18 @@ Use the Express origin in `NEXT_PUBLIC_API_URL`. Better Auth owns `/api/auth/*`;
 
 ### Menu query parameters
 
-`GET /api/menu-items?status=approved&availability=active&search=...&category=...&location=...&sort=price_asc&limit=6`
+`GET /api/menu-items?search=...&category=...&location=...&sort=price_asc&limit=6`
 
 - `search`: partial item-name search
 - `category`, `location`: exact or case-insensitive filters
 - `sort`: `price_asc` or `price_desc`
 - `limit`: optional result cap (for homepage featured items)
 - Response: `{ "items": MenuItem[], "total": number }`
-- `GET /api/menu-items/:id` returns one approved, active item. Validate IDs and return 404 for missing/unavailable records.
+- `GET /api/menu-items/:id` requires a signed-in user and returns one approved, active item. Invalid/missing/unavailable IDs return 404.
 
 ### Protected resources
 
-All private business requests include `Authorization: Bearer <Better Auth JWT>`. Verify it against Better Auth's JWKS (signature, issuer, audience, and expiry), resolve the current user from the verified `sub`, and read the user's current role/block state from the database. Return 401 for a missing/invalid token and 403 for a valid user without the required role. Do not trust a submitted user ID or role.
+All private business requests include `Authorization: Bearer <Better Auth JWT>`. The implemented API verifies it against Better Auth's JWKS (signature, issuer, audience, and expiry), resolves the current user from the verified `sub`, and reads the user's current role/block state from MongoDB. Return 401 for a missing/invalid token and 403 for a valid user without the required role. Do not trust a submitted user ID or role.
 
 | Method and path | Allowed role | Purpose |
 | --- | --- | --- |
@@ -92,27 +97,27 @@ All private business requests include `Authorization: Bearer <Better Auth JWT>`.
 | `PATCH /api/users/:id/block` | Admin | Block/unblock a user |
 | `POST /api/payments/checkout-session` | Vendor | Create a Premium Stripe Checkout session; return `{ "url": "..." }` |
 
-Dashboard list endpoints return `{ "items": [...] }`. Populate menu responses with vendor display information without exposing private fields. Prevent duplicate active orders for the same item/date, own-item orders, invalid status transitions, and changes to records owned by another user.
+Dashboard list endpoints return `{ "items": [...] }`. Populate menu responses with vendor display information without exposing private fields. The implemented API enforces order ownership, server-side menu pricing, future delivery dates, own-item order restrictions, valid status transitions, and menu availability.
 
 ### Authentication, CORS, and role flow
 
-1. Mount Better Auth in Express at `/api/auth/*`; configure MongoDB, Google OAuth, the JWT plugin, trusted frontend origins, role/isBlocked additional user fields, and session/JWT claims.
-2. Configure CORS for the exact frontend origin with credentials and the `Authorization` header. Use secure cross-site cookies in production.
+1. Better Auth is mounted in Express at `/api/auth/*`; MongoDB, optional Google OAuth, JWT/JWKS, trusted frontend origin, and role/isBlocked fields are configured in the companion server.
+2. CORS is restricted to the exact frontend origin with credentials and the `Authorization` header. Production cookies use secure cross-site settings.
 3. Public signup must accept only `customer` or `vendor`; reject `admin` even if a client sends it. Assign admin roles out of band.
 4. Use Better Auth's JWT plugin `/api/auth/token` and `/api/auth/jwks`. The client obtains a JWT for each protected API request; the API verifies it and then checks current user status/role and resource ownership.
-5. Blocked accounts must be rejected by the API even if a previously issued token is still valid.
+5. Blocked accounts are rejected by the API even if a previously issued token is still valid.
 
 ### Orders and Stripe
 
 - Pizza orders are requests; no customer Stripe payment flow is implemented.
-- `POST /api/payments/checkout-session` must derive the vendor from the verified token, never from client-provided IDs.
-- Create transactions server-side. Activate Premium only after verifying the Stripe webhook signature and the matching Checkout session. The success URL is display-only, not proof of payment.
-- Keep transaction records read-only for admins and handle expired/canceled subscriptions server-side.
+- The server derives the vendor from the verified token, never from client-provided IDs.
+- Transactions are created server-side. Premium activates only after the Stripe webhook signature is verified. The success URL is display-only, not proof of payment.
+- Transaction records are read-only for admins; expired/canceled subscriptions are handled server-side.
 
 ## Repository links
 
-- Client: add the GitHub repository URL after configuring this checkout's Git remote.
-- Server: add the separate server repository URL when it is available.
+- Client: https://github.com/rakibul-024/pizzahub-client
+- Server: local companion folder `E:\projects\pizzahub-server`; no GitHub remote has been created for it.
 - Live site: add the deployed frontend URL after API integration and production checks.
 
 ## GitHub safety
