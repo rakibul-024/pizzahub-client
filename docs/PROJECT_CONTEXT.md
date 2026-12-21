@@ -92,7 +92,7 @@ No hosting platform, production URL, or deployment pipeline is configured. Produ
 - Implemented: client/server foundations, auth/roles, original home design, public menu, customer orders, vendor menus, admin moderation, subscription foundation, favorites, dark-mode toggle, profile editing, and server-side ImgBB upload route.
 - Verified: client typecheck, lint, and production build pass; server typecheck, five focused tests, and production build pass.
 - Not verified live: MongoDB/Auth/Google, ImgBB, and Stripe integrations. The server has no configured `.env` in this workspace; external service credentials are required.
-- Known limitation: production hosting and live end-to-end testing are pending. The assignment's requested commit-count targets have not yet been reached.
+- Known limitation: production hosting and live end-to-end testing are pending. The assignment minimum of 20 client and 12 server commits has been met, and the feature changes are pushed to both `main` branches.
 
 ## Important Decisions
 
@@ -104,8 +104,7 @@ No hosting platform, production URL, or deployment pipeline is configured. Produ
 
 ## Next Steps
 
-1. Finish final API/client review and run both repositories' lint/typecheck/test/build commands.
-2. Configure rotated credentials in ignored environment files and run live integration tests.
+1. Rotate any credentials that appeared in previously shared screenshots before enabling integrations.
+2. Configure secrets only in ignored environment files, start MongoDB/API, and run live auth, ImgBB, and Stripe tests.
 3. Check responsive flows and role-specific dashboard behavior on mobile and desktop.
-4. Update/push meaningful feature commits to the configured client and server repositories; do not create empty commits to meet a count.
-5. Select and configure production hosting, CORS/trusted origins, MongoDB access, and Stripe webhook secrets.
+4. Select and configure production hosting, CORS/trusted origins, MongoDB access, and Stripe webhook secrets.
