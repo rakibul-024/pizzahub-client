@@ -42,7 +42,7 @@ export default function HomePage() {
     let active = true
     getMenuItems({ limit: 6, sort: "price_desc" })
       .then(({ items: foundItems }) => {
-        if (active) setItems(foundItems)
+        if (active) setItems([...foundItems].sort((a, b) => Number(Boolean(b.vendor?.isPremium)) - Number(Boolean(a.vendor?.isPremium))))
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : "Could not load the menu.")
