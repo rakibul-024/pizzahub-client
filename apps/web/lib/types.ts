@@ -13,6 +13,7 @@ export type MenuItem = {
     name: string
     businessName?: string
     image?: string | null
+    isPremium?: boolean
   }
 }
 

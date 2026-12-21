@@ -7,11 +7,13 @@ import { BarChart3, ClipboardList, CreditCard, LayoutDashboard, LogOut, Pizza, S
 import { authClient } from "@/lib/auth-client"
 import { getUserRole, isBlockedUser, type UserRole } from "@/lib/types"
 import { toast } from "sonner"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 const navigation: Record<UserRole, { label: string; href: string; icon: typeof LayoutDashboard }[]> = {
   customer: [
     { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
     { label: "My orders", href: "/dashboard/my-orders", icon: ShoppingBag },
+    { label: "Saved pizzas", href: "/dashboard/favorites", icon: Pizza },
     { label: "Profile settings", href: "/profile", icon: Settings },
   ],
   vendor: [
@@ -67,7 +69,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
       <div className="dashboard-main">
-        <header className="dashboard-topbar"><Link href="/menu">Browse menu</Link><span>Good food starts here, {session.user.name.split(" ")[0]}.</span></header>
+        <header className="dashboard-topbar"><Link href="/menu">Browse menu</Link><span>Good food starts here, {session.user.name.split(" ")[0]}.</span><ThemeToggle /></header>
         <main className="dashboard-content">{children}</main>
       </div>
     </div>

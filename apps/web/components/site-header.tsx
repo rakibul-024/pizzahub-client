@@ -7,6 +7,7 @@ import { getUserRole } from "@/lib/types"
 import { ArrowRight, Menu, Pizza, UserRound, X } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 export function SiteHeader() {
   const router = useRouter()
@@ -48,6 +49,7 @@ export function SiteHeader() {
           {role && <Link href="/dashboard" onClick={() => setMenuOpen(false)}>Dashboard</Link>}
         </nav>
         <div className="header-actions">
+          <ThemeToggle />
           {isPending ? (
             <span className="header-loading" aria-label="Checking your account" />
           ) : session ? (
