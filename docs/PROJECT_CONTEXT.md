@@ -40,4 +40,5 @@ Copy the client `.env.example` to its root `.env`; only `NEXT_PUBLIC_API_URL` an
 - Client lint, typecheck, and production build pass.
 - Server typecheck, focused validation tests, production build, and production-dependency audit pass.
 - Live API/database, Google OAuth, ImgBB upload, and Stripe webhook flows still require the user's own environment credentials and services for end-to-end testing.
-- The server is a local companion repository and has no GitHub remote yet. The client remote is `https://github.com/rakibul-024/pizzahub-client`.
+- Client repository: `https://github.com/rakibul-024/pizzahub-client`. Server repository: `https://github.com/rakibul-024/pizzahub-server`; its implementation commits have been pushed to `main`.
+- Production hosting and deployment are not configured. Next: rotate credentials that appeared in the shared screenshot, keep new secrets only in ignored `.env` files, then configure MongoDB and optional Google/ImgBB/Stripe services and run end-to-end tests.
