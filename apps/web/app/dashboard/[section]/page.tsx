@@ -122,15 +122,15 @@ export default function DashboardSectionPage() {
 function DataTable({ items, section, onAction }: { items: Row[]; section: string; onAction: (row: Row, action: string) => Promise<void> }) {
   const available = new Set(items.flatMap((item) => Object.keys(item).filter((key) => !["_id", "id", "__v"].includes(key))))
   const preferred: Record<string, string[]> = {
-    "my-orders": ["itemName", "vendor", "price", "deliveryDate", "deliveryAddress", "status", "message", "statusHistory"],
-    "customer-orders": ["itemName", "customer", "price", "deliveryDate", "deliveryAddress", "message", "status", "statusHistory"],
+    "my-orders": ["itemName", "images", "vendor", "price", "deliveryDate", "deliveryAddress", "status", "statusHistory"],
+    "customer-orders": ["itemName", "images", "customer", "price", "deliveryDate", "deliveryAddress", "status", "statusHistory"],
     "my-menu": ["itemName", "category", "price", "availability", "status", "createdAt"],
     users: ["name", "email", "role", "isBlocked", "createdAt"],
     "menu-items": ["itemName", "category", "vendor", "price", "status", "availability", "createdAt"],
     transactions: ["vendor", "plan", "amount", "currency", "status", "createdAt"],
     favorites: ["itemName", "category", "price", "location", "vendor"],
   }
-  const columns = (preferred[section] ?? [...available]).filter((key) => available.has(key)).slice(0, 8)
+  const columns = (preferred[section] ?? [...available]).filter((key) => available.has(key)).slice(0, 9)
   function actionsFor(item: Row): [string, string][] {
     const status = String(item.status ?? "")
     if (section === "customer-orders" && status === "pending") return [["accept", "Accept"], ["reject", "Reject"]]
@@ -145,8 +145,16 @@ function DataTable({ items, section, onAction }: { items: Row[]; section: string
     return []
   }
   return (
-    <div className="table-scroll"><table className="dashboard-table"><thead><tr>{columns.map((key) => <th key={key}>{key.replace(/[A-Z]/g, (letter) => ` ${letter}`).replace(/^./, (letter) => letter.toUpperCase())}</th>)}<th>Actions</th></tr></thead><tbody>{items.map((item, index) => <tr key={String(item._id ?? item.id ?? index)}>{columns.map((key) => <td key={key}>{formatCell(item[key], key)}</td>)}<td><div className="table-actions">{actionsFor(item).map(([action, label]) => <button className={action === "reject" || action === "delete" || action === "block" || action === "cancel" ? "table-action danger" : "table-action"} key={action} onClick={() => void onAction(item, action)} type="button">{action === "approve" || action === "accept" || action === "unblock" || action === "reactivate" ? <Check size={13} />     : action === "reject" || action === "delete" || action === "block" || action === "cancel" || action === "remove" ? <X size={13} /> : null}{label}</button>)}</div></td></tr>)}</tbody></table></div>
+    <div className="table-scroll"><table className="dashboard-table"><thead><tr>{columns.map((key) => <th key={key}>{key.replace(/[A-Z]/g, (letter) => ` ${letter}`).replace(/^./, (letter) => letter.toUpperCase())}</th>)}<th>Actions</th></tr></thead><tbody>{items.map((item, index) => <tr key={String(item._id ?? item.id ?? index)}>{columns.map((key) => <td key={key}>{renderCell(item[key], key)}</td>)}<td><div className="table-actions">{actionsFor(item).map(([action, label]) => <button className={action === "reject" || action === "delete" || action === "block" || action === "cancel" ? "table-action danger" : "table-action"} key={action} onClick={() => void onAction(item, action)} type="button">{action === "approve" || action === "accept" || action === "unblock" || action === "reactivate" ? <Check size={13} />     : action === "reject" || action === "delete" || action === "block" || action === "cancel" || action === "remove" ? <X size={13} /> : null}{label}</button>)}</div></td></tr>)}</tbody></table></div>
   )
+}
+
+function renderCell(value: unknown, key: string) {
+  if (key === "images" && Array.isArray(value) && typeof value[0] === "string") {
+    const imageUrl = value[0].replaceAll('"', "%22")
+    return <span aria-label="Menu item photo" className="order-photo" role="img" style={{ backgroundImage: `url("${imageUrl}")` }} />
+  }
+  return formatCell(value, key)
 }
 
 function formatCell(value: unknown, key: string): string {
