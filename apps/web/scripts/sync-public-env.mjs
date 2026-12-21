@@ -6,7 +6,7 @@ const appDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const repositoryRoot = resolve(appDirectory, "../..")
 const rootEnvPath = resolve(repositoryRoot, ".env")
 const appEnvPath = resolve(appDirectory, ".env.local")
-const publicKeys = ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_IMGBB_API_KEY"]
+const publicKeys = ["NEXT_PUBLIC_API_URL"]
 
 let rootEnv
 try {
