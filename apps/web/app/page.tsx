@@ -1,9 +1,20 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import { ArrowRight, BadgeCheck, Clock3, HeartHandshake, MapPin, Pizza, Sparkles } from "lucide-react"
-import { motion } from "motion/react"
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  CookingPot,
+  MapPin,
+  Pizza,
+  Search,
+  Sparkles,
+  Timer,
+} from "lucide-react"
+import { motion, useReducedMotion } from "motion/react"
 import { getMenuItems } from "@/lib/api"
 import type { MenuItem } from "@/lib/types"
 import { MenuGrid } from "@/components/menu-grid"
@@ -11,119 +22,210 @@ import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 
 const categories = [
-  "Classic Pizzas",
-  "Vegetarian Pizzas",
-  "Meat Lovers",
-  "Specialty / Gourmet Pizzas",
-  "Sides & Appetizers",
-  "Beverages & Desserts",
+  { title: "Classics", category: "Classic Pizzas", number: "01", color: "coral" },
+  { title: "Plant-powered", category: "Vegetarian Pizzas", number: "02", color: "sage" },
+  { title: "The big hitters", category: "Meat Lovers", number: "03", color: "gold" },
+  { title: "Chef's specials", category: "Specialty / Gourmet Pizzas", number: "04", color: "pink" },
+  { title: "A little extra", category: "Sides & Appetizers", number: "05", color: "blue" },
+  { title: "Save room", category: "Beverages & Desserts", number: "06", color: "cream" },
 ]
 
 export default function HomePage() {
+  const router = useRouter()
+  const reduceMotion = useReducedMotion()
   const [items, setItems] = useState<MenuItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [location, setLocation] = useState("")
 
   useEffect(() => {
     let active = true
-    getMenuItems({ limit: 6 })
-      .then(({ items: foundItems }) => { if (active) setItems(foundItems) })
-      .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Could not load featured pizzas.")
+    getMenuItems({ limit: 6, sort: "price_desc" })
+      .then(({ items: foundItems }) => {
+        if (active) setItems(foundItems)
       })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not load the menu.")
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
+
+  function searchNearby(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = new URLSearchParams()
+    if (location.trim()) query.set("location", location.trim())
+    router.push(`/menu${query.size ? `?${query.toString()}` : ""}`)
+  }
 
   return (
     <>
       <SiteHeader />
-      <main>
-        <section className="hero-section">
-          <div className="hero-copy">
-            <span className="eyebrow"><Sparkles size={14} /> THE GOOD STUFF IS CLOSER THAN YOU THINK</span>
-            <h1>Craving starts<br />here. <em>Local</em><br />ends at your door.</h1>
-            <p>Find independent pizzerias around your block, meet the makers, and make tonight taste better.</p>
-            <div className="hero-actions">
-              <Link className="button button-primary button-large" href="/menu">Explore the menu <ArrowRight size={17} /></Link>
-              <Link className="hero-secondary-link" href="/sign-up?role=vendor">Own a pizzeria? <strong>Partner with us</strong></Link>
-            </div>
-            <div className="hero-social-proof">
-              <div aria-hidden="true" className="avatar-stack"><span>M</span><span>A</span><span>J</span><b>+</b></div>
-              <div><strong>★★★★★ <span>4.9</span></strong><small>Neighborhood-loved kitchens, all in one place</small></div>
-            </div>
-          </div>
-          <div aria-label="Freshly baked neighborhood pizza" className="hero-art">
-            <div className="hero-image" />
-            <div className="hero-image-note"><span className="hero-note-icon"><Clock3 size={17} /></span><span><strong>Out of a nearby oven</strong><small>Made fresh for your table</small></span></div>
-            <span aria-hidden="true" className="hero-stamp"><Pizza size={23} /><small>LOCAL<br />OVENS</small></span>
-          </div>
-        </section>
-
-        <section aria-label="PizzaHub benefits" className="benefit-strip">
-          <div><span className="benefit-icon"><Pizza size={18} /></span><strong>Made fresh, always</strong></div>
-          <div><span className="benefit-icon"><MapPin size={18} /></span><strong>Local shops, real flavor</strong></div>
-          <div><span className="benefit-icon"><Clock3 size={18} /></span><strong>At your door, on time</strong></div>
-          <div><span className="benefit-icon"><HeartHandshake size={18} /></span><strong>Good food does good</strong></div>
-        </section>
-
-        <section className="section-wrap featured-section">
-          <div className="section-heading">
-            <div><span className="eyebrow">HAND-PICKED FOR YOUR NEXT CRAVING</span><h2>Good things from<br /><em>close to home.</em></h2></div>
-            <Link className="text-link" href="/menu">Explore every menu <ArrowRight size={16} /></Link>
-          </div>
-          {loading ? <div className="loading-grid" aria-label="Loading featured pizzas"><span /><span /><span /></div>
-            : error ? <div className="inline-error" role="status">{error} <Link href="/menu">Explore the menu</Link></div>
-              : items.length ? <MenuGrid items={items} />
-                : <div className="empty-state"><Pizza size={24} /><strong>The local ovens are warming up.</strong><span>There are no approved menu items to show yet.</span><Link className="text-link" href="/menu">Explore the menu <ArrowRight size={16} /></Link></div>}
-        </section>
-
-        <section className="section-wrap category-section">
-          <div className="section-heading category-heading">
-            <div><span className="eyebrow">A MENU FOR EVERY MOOD</span><h2>Follow the <em>craving.</em></h2></div>
-            <p>Make it a classic, find a new favorite, or add something for the table.</p>
-          </div>
-          <div className="category-list">
-            {categories.map((category, index) => (
-              <Link href={`/menu?category=${encodeURIComponent(category)}`} key={category}>
-                <span className="category-number">0{index + 1}</span><span>{category}</span><ArrowRight size={17} />
+      <main className="home-page">
+        <section className="home-hero">
+          <div className="home-hero-copy">
+            <span className="home-kicker"><span /> INDEPENDENT PIZZERIAS, RIGHT AROUND THE CORNER</span>
+            <h1>Good pizza.<br />No <em>long</em> journey.</h1>
+            <p className="home-hero-description">
+              Find a neighborhood oven, order something wonderful, and keep the good stuff close.
+            </p>
+            <form className="home-search" onSubmit={searchNearby}>
+              <MapPin aria-hidden="true" size={19} />
+              <label className="sr-only" htmlFor="nearby-location">Your neighborhood or city</label>
+              <input
+                autoComplete="address-level2"
+                id="nearby-location"
+                onChange={(event) => setLocation(event.target.value)}
+                placeholder="Neighborhood or city"
+                value={location}
+              />
+              <button aria-label="Find nearby pizzerias" type="submit"><Search size={19} /></button>
+            </form>
+            <div className="home-hero-links">
+              <Link className="button button-primary button-large" href="/menu">
+                Find your next slice <ArrowRight size={17} />
               </Link>
-            ))}
+              <Link className="home-partner-link" href="/sign-up?role=vendor">
+                Run a local pizzeria? <span>Meet your neighbors <ArrowUpRight size={14} /></span>
+              </Link>
+            </div>
+            <a className="home-scroll-link" href="#featured">
+              MADE FRESH, FOUND NEARBY <ArrowDown size={14} />
+            </a>
+          </div>
+
+          <div className="home-hero-visual">
+            <div
+              aria-label="A fresh pizza with bubbling cheese and basil"
+              className="home-hero-photo"
+              role="img"
+            >
+              <span className="home-photo-caption"><CookingPot size={17} /> FROM A REAL NEIGHBORHOOD OVEN</span>
+            </div>
+            <div className="home-hero-sticker"><Pizza size={24} /><span>THE<br />GOOD<br />SLICE</span></div>
+            <div className="home-hero-note"><Timer size={17} /><span>Made to order.<br /><strong>Worth staying in for.</strong></span></div>
+            <span aria-hidden="true" className="home-hero-orbit" />
+          </div>
+          <div aria-hidden="true" className="home-hero-index">PH / 01</div>
+        </section>
+
+        <div aria-label="PizzaHub values" className="home-ribbon">
+          <span>REAL LOCAL OVENS</span><i>✳</i><span>MENUS MADE BY PEOPLE</span><i>✳</i>
+          <span>GOOD FOOD, CLOSE BY</span><i>✳</i><span>REAL LOCAL OVENS</span>
+        </div>
+
+        <section className="home-featured section-wrap" id="featured">
+          <div className="home-section-heading">
+            <div>
+              <span className="home-kicker"><span /> THE MENU, MADE NEAR YOU</span>
+              <h2>Hot from the<br /><em>neighborhood.</em></h2>
+            </div>
+            <p>Every pie comes from a local kitchen. Browse what's cooking and find a new regular.</p>
+            <Link className="home-text-link" href="/menu">See all menus <ArrowRight size={16} /></Link>
+          </div>
+          {loading ? (
+            <div aria-label="Loading neighborhood pizzas" className="home-featured-loading">
+              <span /><span /><span />
+            </div>
+          ) : error ? (
+            <div className="home-data-state" role="status">
+              <strong>Our neighborhood menu is taking a little break.</strong>
+              <span>{error}</span>
+              <Link className="button button-outline" href="/menu">Open the menu <ArrowRight size={15} /></Link>
+            </div>
+          ) : items.length ? (
+            <MenuGrid items={items} />
+          ) : (
+            <div className="home-data-state">
+              <strong>The ovens are warming up.</strong>
+              <span>Approved local menus will show up here as soon as they're ready.</span>
+              <Link className="button button-outline" href="/menu">Browse the menu <ArrowRight size={15} /></Link>
+            </div>
+          )}
+        </section>
+
+        <section className="home-categories">
+          <div className="section-wrap">
+            <div className="home-section-heading home-category-heading">
+              <div>
+                <span className="home-kicker"><span /> SIX WAYS TO SAY "THAT SOUNDS GOOD"</span>
+                <h2>Pick your kind<br />of <em>comfort.</em></h2>
+              </div>
+              <p>Go classic, try something new, or order a little extra for the table.</p>
+            </div>
+            <div className="home-category-grid">
+              {categories.map((category, index) => (
+                <motion.div
+                  initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                  key={category.category}
+                  transition={{ duration: 0.35, delay: index * 0.045 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                >
+                  <Link
+                    className={`home-category-card ${category.color}`}
+                    href={`/menu?category=${encodeURIComponent(category.category)}`}
+                  >
+                    <span className="home-category-number">{category.number} / PIZZAHUB</span>
+                    <span className="home-category-icon"><Pizza size={21} /></span>
+                    <strong>{category.title}</strong>
+                    <span className="home-category-name">{category.category}</span>
+                    <span aria-hidden="true" className="home-category-arrow"><ArrowUpRight size={18} /></span>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section className="why-section">
-          <div className="why-heading">
-            <span className="eyebrow">A BETTER WAY TO EAT LOCAL</span>
-            <h2>Big flavor.<br /><em>Small food miles.</em></h2>
-            <p>Skip the chain reaction. PizzaHub connects you to the independent kitchens shaping your side of town.</p>
-            <Link className="text-link" href="/menu">Meet the neighborhood kitchens <ArrowRight size={16} /></Link>
+        <section className="home-why section-wrap">
+          <div className="home-why-art">
+            <div className="home-why-photo" role="img" aria-label="Pizza being prepared by a local pizzaiolo" />
+            <span className="home-why-caption">GOOD FOOD HAS A HOME ADDRESS.</span>
+            <span className="home-why-stamp"><Sparkles size={16} /> KEEP IT LOCAL</span>
           </div>
-          <div className="why-points">
-            <article><span className="why-index">01</span><MapPin size={21} /><strong>Find your side-street gem</strong><p>Browse real menus from pizzerias around your neighborhood.</p></article>
-            <article><span className="why-index">02</span><BadgeCheck size={21} /><strong>Know what’s on your plate</strong><p>Clear menus, local makers, and honest details before you order.</p></article>
-            <article><span className="why-index">03</span><HeartHandshake size={21} /><strong>Keep good food close</strong><p>Every order helps independent kitchens keep doing what they love.</p></article>
-          </div>
-        </section>
-
-        <section className="section-wrap steps-section">
-          <div className="steps-heading"><span className="eyebrow">FROM FIRST CRAVING TO FIRST BITE</span><h2>Made easy, <em>made nearby.</em></h2></div>
-          <div className="steps-grid">
-            {[
-              ["01", "Pick your neighborhood", "Search nearby menus and see what local kitchens are making."],
-              ["02", "Choose your comfort", "Open a menu, set a delivery date, and leave a note for the kitchen."],
-              ["03", "Let the oven do the rest", "The pizzeria confirms your request and gets your order moving."],
-            ].map(([number, title, description], index) => (
-              <motion.article initial={{ opacity: 0, y: 18 }} key={number} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: index * 0.08 }}>
-                <span className="step-number">{number}</span><span className="step-icon"><Pizza size={21} /></span><h3>{title}</h3><p>{description}</p>
-              </motion.article>
-            ))}
+          <div className="home-why-copy">
+            <span className="home-kicker"><span /> WHY PIZZAHUB?</span>
+            <h2>More than a<br />box at the <em>door.</em></h2>
+            <p>We're here for the independent kitchens, the family recipes, and the places that make a neighborhood feel like home.</p>
+            <div className="home-why-points">
+              <article><span>01</span><div><strong>Find your new regular</strong><p>Discover real menus from the people cooking around your corner.</p></div></article>
+              <article><span>02</span><div><strong>Know who's making dinner</strong><p>See the pizzeria, the menu, and the details before you order.</p></div></article>
+              <article><span>03</span><div><strong>Keep good food close</strong><p>Your order supports independent neighborhood kitchens.</p></div></article>
+            </div>
+            <Link className="home-text-link" href="/menu">Meet the local ovens <ArrowRight size={16} /></Link>
           </div>
         </section>
 
-        <section className="partner-cta">
-          <div><span className="eyebrow">FOR THE PEOPLE BEHIND THE OVEN</span><h2>Make room for<br />more regulars.</h2><p>Put your pizzeria in front of hungry neighbors who want to keep it local.</p></div>
-          <div className="partner-actions"><Link className="button button-cream" href="/menu">I’m hungry <ArrowRight size={16} /></Link><Link className="button button-ghost-light" href="/sign-up?role=vendor">I’m a pizzeria</Link></div>
+        <section className="home-how">
+          <div className="section-wrap">
+            <div className="home-section-heading">
+              <div>
+                <span className="home-kicker"><span /> FROM CRAVING TO FIRST BITE</span>
+                <h2>Pizza night,<br /><em>sorted.</em></h2>
+              </div>
+              <p>No complicated plans. Just good local pizza, ordered in a few easy steps.</p>
+            </div>
+            <div className="home-how-grid">
+              <article><span>01</span><Search size={22} /><h3>Find your neighborhood</h3><p>Search local menus by name, category, or location.</p></article>
+              <article><span>02</span><Pizza size={22} /><h3>Pick your proper pizza</h3><p>Choose your favorite and send the kitchen your delivery details.</p></article>
+              <article><span>03</span><Timer size={22} /><h3>Let the oven do the rest</h3><p>The pizzeria confirms your request and gets dinner moving.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-vendor-cta">
+          <div className="home-vendor-mark"><Pizza size={28} /></div>
+          <div>
+            <span className="home-kicker">FOR THE PEOPLE BEHIND THE OVEN</span>
+            <h2>Your kitchen's got <em>neighbors.</em></h2>
+            <p>Put your pizzeria on the local menu. Make more regulars, one good pie at a time.</p>
+          </div>
+          <Link className="button button-dark" href="/sign-up?role=vendor">Bring your pizzeria <ArrowRight size={16} /></Link>
         </section>
       </main>
       <SiteFooter />
