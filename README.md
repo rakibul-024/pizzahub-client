@@ -11,7 +11,8 @@ PizzaHub is a responsive local-pizza discovery and ordering client built with Ne
 - Role-specific dashboards, profile editing, and protected page redirects.
 - Public menu search, category/location filtering, and price sorting.
 - Order requests with delivery date/address and vendor accept/reject actions.
-- Vendor menu submission with required ImgBB image upload and admin approval flow.
+- Vendor menu create/edit and secure API-proxied ImgBB image uploads, with admin approval flow.
+- Saved pizzas for customers, Premium vendor badges/featured homepage placement, and optional dark mode.
 - Premium subscription checkout handoff; the browser never activates Premium.
 - Responsive layouts, loading/empty/error states, toast feedback, and reduced-motion support.
 
@@ -28,8 +29,8 @@ PizzaHub is a responsive local-pizza discovery and ordering client built with Ne
 1. Use Node.js 20.9 or newer.
 2. Copy `.env.example` to `.env` at the repository root. Set the client values there; keep `.env` private.
 3. Configure and run the API in `E:\projects\pizzahub-server` using its README.
-4. Set `NEXT_PUBLIC_API_URL` and (for vendor image uploads) `NEXT_PUBLIC_IMGBB_API_KEY` in the root `.env`.
-5. The web app's `predev`, `prebuild`, and `prestart` scripts copy only those two public values to the ignored `apps/web/.env.local`. No server-only keys are copied.
+4. Set `NEXT_PUBLIC_API_URL` in the root `.env`.
+5. The web app's `predev`, `prebuild`, and `prestart` scripts copy only that API origin to the ignored `apps/web/.env.local`. Image-provider keys stay on the API server.
 6. Install and start the web app:
 
    ```bash
@@ -46,7 +47,6 @@ The Next.js config loads the root `.env` for this monorepo. Only `NEXT_PUBLIC_*`
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Client | Express API origin |
-| `NEXT_PUBLIC_IMGBB_API_KEY` | Client | ImgBB image upload for vendor menu items; keep this key scoped/rotatable |
 | `PORT` | Server | Express API port |
 | `FRONTEND_URL` | Server | Exact allowed client origin |
 | `BETTER_AUTH_SECRET` | Server | Better Auth signing/encryption secret |
@@ -54,11 +54,12 @@ The Next.js config loads the root `.env` for this monorepo. Only `NEXT_PUBLIC_*`
 | `MONGODB_URL` | Server | MongoDB connection string |
 | `MONGODB_DATABASE` | Server | MongoDB database name |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Server, optional | Google OAuth |
+| `IMGBB_API_KEY` | Server, optional | Vendor menu image upload; never expose to browser code |
 | `STRIPE_SECRET_KEY` | Server, optional | Stripe Checkout API |
 | `STRIPE_WEBHOOK_SECRET` | Server, optional | Stripe webhook signature verification |
 | `STRIPE_PREMIUM_PRICE_ID` | Server, optional | Active USD $29/month Premium price |
 
-`NEXT_PUBLIC_IMGBB_API_KEY` is a browser key by definition; do not put any other secret behind a `NEXT_PUBLIC_` name. The current workspace `.env` is ignored by Git. The supplied workspace currently has no ImgBB key value and no Stripe keys, so those features need credentials before they can run.
+Only the API origin is public. Do not put secret keys behind a `NEXT_PUBLIC_` name. The current workspace `.env` is ignored by Git. Configure server-only ImgBB and Stripe credentials to enable those integrations.
 
 ## Express API contract used by this client
 
@@ -85,12 +86,19 @@ All private business requests include `Authorization: Bearer <Better Auth JWT>`.
 | `GET /api/dashboard/my-orders` | Customer | Customer's own orders |
 | `GET /api/dashboard/my-menu` | Vendor | Vendor's own menu items |
 | `GET /api/dashboard/customer-orders` | Vendor | Orders for that vendor's items |
-| `GET /api/dashboard/users` | Admin | User management list |
-| `GET /api/dashboard/menu-items` | Admin | Menu review list |
+| `GET /api/dashboard/users?search=...&role=...` | Admin | Search and filter user management list |
+| `GET /api/dashboard/menu-items?search=...&status=...` | Admin | Search and filter menu moderation list |
 | `GET /api/dashboard/transactions` | Admin | Read-only transactions |
+| `POST /api/uploads/menu-image` | Vendor | Validate and proxy a JPEG/PNG/WebP upload to ImgBB |
+| `PATCH /api/profile` | Signed-in user | Update name/avatar; vendors can update their business name |
+| `GET /api/favorites` | Customer | List saved, available menu items |
+| `POST/DELETE /api/favorites/:id` | Customer | Save or remove a menu item |
 | `POST /api/menu-items` | Vendor | Create pending item; enforce Free plan limit and validate fields |
+| `GET /api/vendor/menu-items/:id` | Owning vendor | Read own menu item for editing |
+| `PUT /api/menu-items/:id` | Owning vendor | Edit own item and resubmit it for review |
 | `PATCH/DELETE /api/menu-items/:id` | Owning vendor | Update availability or delete own item |
-| `PATCH /api/menu-items/:id/status` | Admin | Approve/reject an item |
+| `PATCH /api/menu-items/:id/status` | Admin | Approve/reject, deactivate, or reactivate an item |
+| `DELETE /api/admin/menu-items/:id` | Admin | Remove an unsuitable item |
 | `POST /api/orders` | Customer | Create an order from `itemId`, delivery date/address, and message |
 | `PATCH /api/orders/:id/status` | Owning vendor | Accept/reject a pending order once |
 | `PATCH /api/orders/:id/cancel` | Owning customer | Cancel a pending order |
@@ -117,7 +125,7 @@ Dashboard list endpoints return `{ "items": [...] }`. Populate menu responses wi
 ## Repository links
 
 - Client: https://github.com/rakibul-024/pizzahub-client
-- Server: local companion folder `E:\projects\pizzahub-server`; no GitHub remote has been created for it.
+- Server: https://github.com/rakibul-024/pizzahub-server
 - Live site: add the deployed frontend URL after API integration and production checks.
 
 ## GitHub safety
