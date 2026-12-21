@@ -25,6 +25,8 @@ const statKeys: Record<UserRole, { key: string; label: string; icon: typeof Pizz
   admin: [
     { key: "totalUsers", label: "Registered users", icon: Users },
     { key: "totalVendors", label: "Vendors", icon: Pizza },
+    { key: "totalCustomers", label: "Customers", icon: Users },
+    { key: "totalMenuItems", label: "Menu items", icon: ShoppingBag },
     { key: "pendingMenuItems", label: "Items to review", icon: ClipboardList },
     { key: "totalTransactions", label: "Transactions", icon: CreditCard },
   ],
@@ -50,7 +52,7 @@ export default function DashboardHome() {
         <div className="stats-grid">{role && statKeys[role].map(({ key, label, icon: Icon }) => <article className="stat-card" key={key}><span className="stat-icon"><Icon size={19} /></span><span>{label}</span><strong>{summary[key] ?? "—"}</strong></article>)}</div>
       )}
       {role === "vendor" && <div className="dashboard-promo"><div><span className="eyebrow">GROW YOUR PIZZERIA</span><h2>More room for your best sellers.</h2><p>Upgrade to Premium for unlimited active menu items and featured placement.</p></div><Link className="button button-primary" href="/dashboard/subscription">Explore Premium <ArrowRight size={16} /></Link></div>}
-      <section className="dashboard-quick-links"><h2>Quick links</h2><div>{role === "customer" ? <Link href="/dashboard/my-orders">Track your orders <ArrowRight size={15} /></Link> : role === "vendor" ? <><Link href="/dashboard/add-menu-item">Add a menu item <ArrowRight size={15} /></Link><Link href="/dashboard/customer-orders">Manage orders <ArrowRight size={15} /></Link></> : <><Link href="/dashboard/menu-items">Review submitted items <ArrowRight size={15} /></Link><Link href="/dashboard/users">Manage users <ArrowRight size={15} /></Link></>}</div></section>
+      <section className="dashboard-quick-links"><h2>Quick links</h2><div>{role === "customer" ? <Link href="/dashboard/my-orders">Track your orders <ArrowRight size={15} /></Link> : role === "vendor" ? <><Link href="/dashboard/add-menu-item">Add a menu item <ArrowRight size={15} /></Link><Link href="/dashboard/customer-orders">Manage orders <ArrowRight size={15} /></Link></> : <><Link href="/dashboard/menu-items">Review submitted items <ArrowRight size={15} /></Link><Link href="/dashboard/users">Manage users <ArrowRight size={15} /></>}</div></section>
     </>
   )
 }
